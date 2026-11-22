@@ -1,24 +1,51 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { chevronDownIcon, dateIcon, heartIcon, notificationButton } from "../assets";
+import { heartIcon } from "../assets";
 import { usePeriod } from "../context/PeriodContext";
-import { formatPeriod, greetingPeriod } from "../lib/date";
+import { useNotifications } from "../hooks/useNotifications";
+import { useProfileSummary } from "../hooks/useProfileSummary";
+import { greetingPeriod } from "../lib/date";
+import DateMenu from "./DateMenu";
+import { ChevronDownIcon, TrendingUpIcon } from "./headerIcons";
+import { triggerClass, TRIGGER_ICON } from "./headerStyles";
+import NotificationMenu from "./NotificationMenu";
 import { getHeaderContent } from "./pageHeaders";
 import ProfileMenu from "./ProfileMenu";
 
 // TODO: replace with the signed-in user's name once authentication exists (Figma demo name).
 const PLACEHOLDER_NAME = "Romina";
 
+/** Width of the Sidebar: the blur covers everything to its right, never the Sidebar itself. */
+const SIDEBAR_WIDTH = 272;
+
+type MenuKey = "date" | "notifications" | "profile";
+
 /**
- * Figma "Header" (69:6): 1002 x 55. Title block (left) + Date / Notification / Profile (right).
- * The title block and the Date selector depend on the route (see pageHeaders.ts).
- * Per Notion, the three controls are visual demos only for now — no popups or actions.
- * Sizes and offsets are Figma pixels (read from the file's layer geometry).
+ * Header: title block (left) + Date / Compare / Notification / Profile controls (right).
+ * The title block and which controls appear depend on the route (see pageHeaders.ts).
+ * Only one popup is open at a time; while one is open the page behind it blurs and the active control stays sharp.
+ * The look of the controls is intentionally more modern than the Figma Header (approved by the owner;
+ * Figma still has to be updated to match).
  */
 export default function Header() {
-  const { period } = usePeriod();
+  const { period, setPeriod } = usePeriod();
   const { pathname } = useLocation();
+  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
+  const notifications = useNotifications();
+  const profile = useProfileSummary(PLACEHOLDER_NAME);
+
   const greeting = greetingPeriod() === "morning" ? "Good Morning" : "Good Evening";
   const content = getHeaderContent(pathname, { greeting, userName: PLACEHOLDER_NAME, period });
+
+  // A popup never survives a page change.
+  useEffect(() => {
+    setOpenMenu(null);
+  }, [pathname]);
+
+  const controlFor = (key: MenuKey) => ({
+    open: openMenu === key,
+    onOpenChange: (open: boolean) => setOpenMenu((prev) => (open ? key : prev === key ? null : prev)),
+  });
 
   return (
     <header className="flex items-start justify-between">
@@ -30,57 +57,43 @@ export default function Header() {
         <p className="mt-[5.74px] text-[15px] font-normal leading-[normal]">{content.subtitle}</p>
       </div>
 
-      <div className="flex items-start gap-[12px]">
-        {/* Date Selector: 197.89 x 43.09 */}
-        {content.showDateSelector && (
-          <button
-            type="button"
-            aria-label="Date selector"
-            className="relative h-[43.087px] w-[197.892px] rounded-[21.561px] bg-white shadow-[2.96px_1.95px_6.922px_-2.786px_rgba(0,0,0,0.15)]"
-          >
-            <img src={dateIcon} alt="" className="absolute left-[15.754px] top-[8.558px] h-[25.279px] w-[24.165px]" />
-            <span className="absolute left-[50.47px] top-[14.73px] whitespace-nowrap text-[12.773px] font-semibold leading-[normal]">
-              {formatPeriod(period)}
-            </span>
-            <span className="absolute left-[169.96px] top-[18.59px] block h-[6.723px] w-[13.108px]">
-              <span className="absolute inset-[-15.49%_-7.95%_-22.2%_-7.95%]">
-                <img src={chevronDownIcon} alt="" className="block size-full max-w-none" />
-              </span>
-            </span>
-          </button>
-        )}
+      <div className="flex items-start gap-[10px]">
+        {content.showDateSelector && <DateMenu period={period} onSelect={setPeriod} {...controlFor("date")} />}
 
-        {/* Compare (Transactions): same pill as the Date Selector, ~237 wide.
-            DEMO ONLY: it only compares the three summary cards of the Transactions page; options and logic come later.
-            It does not touch PeriodContext. */}
+        {/* Compare (Transactions): same pill look as the Date control.
+            DEMO ONLY: its options and logic come later (Notion), so it has no popup. It does not touch PeriodContext. */}
         {content.showCompare && (
-          <button
-            type="button"
-            aria-label="Compare to last month (demo)"
-            className="relative h-[43.087px] w-[237px] rounded-[21.561px] bg-white shadow-[2.96px_1.95px_6.922px_-2.786px_rgba(0,0,0,0.15)]"
-          >
-            <img src={dateIcon} alt="" className="absolute left-[15.754px] top-[8.558px] h-[25.279px] w-[24.165px]" />
-            <span className="absolute left-[50.47px] top-[14.73px] whitespace-nowrap text-[12.773px] font-semibold leading-[normal]">
+          <button type="button" aria-label="Compare to last month (demo)" className={triggerClass(false)}>
+            <span className={`ml-[6px] size-[32px] ${TRIGGER_ICON}`}>
+              <TrendingUpIcon className="size-[16px]" />
+            </span>
+            <span className="ml-[10px] whitespace-nowrap text-[13px] font-semibold leading-[normal]">
               Compare to Last Month
             </span>
-            <span className="absolute left-[209px] top-[18.59px] block h-[6.723px] w-[13.108px]">
-              <span className="absolute inset-[-15.49%_-7.95%_-22.2%_-7.95%]">
-                <img src={chevronDownIcon} alt="" className="block size-full max-w-none" />
-              </span>
-            </span>
+            <ChevronDownIcon className="ml-[10px] mr-[16px] size-[14px] text-muted" />
           </button>
         )}
 
-        {/* Notification Button: 42.24 x 42.24, 1px lower (the unread dot is part of the exported SVG) */}
-        <button type="button" aria-label="Notifications" className="relative mt-[1px] block size-[42.235px]">
-          <span className="absolute inset-[-5.18%_-16.8%_-14.41%_-2.79%]">
-            <img src={notificationButton} alt="" className="block size-full max-w-none" />
-          </span>
-        </button>
+        <NotificationMenu
+          items={notifications.items}
+          unreadCount={notifications.unreadCount}
+          onMarkRead={notifications.markRead}
+          onMarkAllRead={notifications.markAllRead}
+          {...controlFor("notifications")}
+        />
 
-        {/* Profile Menu: 136 x 43 + popup (see ProfileMenu.tsx) */}
-        <ProfileMenu name={PLACEHOLDER_NAME} />
+        <ProfileMenu name={profile.fullName} email={profile.email} {...controlFor("profile")} />
       </div>
+
+      {openMenu && (
+        // Blur layer: click anywhere on it to close the popup.
+        <div
+          aria-hidden="true"
+          onClick={() => setOpenMenu(null)}
+          style={{ left: SIDEBAR_WIDTH }}
+          className="fixed inset-y-0 right-0 z-40 animate-fade-in bg-[#0C254B]/20 backdrop-blur-[10px] motion-reduce:animate-none"
+        />
+      )}
     </header>
   );
 }
