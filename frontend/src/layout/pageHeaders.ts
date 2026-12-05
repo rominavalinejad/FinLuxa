@@ -41,6 +41,15 @@ export function getHeaderContent(pathname: string, ctx: HeaderContext): HeaderCo
       showCompare: true,
     };
   }
+  if (pathname === "/analytics") {
+    return {
+      title: "Analytics",
+      subtitle: "See how your income and spending change over time.",
+      showHeart: false,
+      showDateSelector: false,
+      showCompare: false,
+    };
+  }
   if (pathname === "/ai-insights") {
     return {
       title: "AI Insights",
