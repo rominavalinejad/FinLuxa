@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { smallStepsArrowRight, smallStepsButtonBg, smallStepsCardBg, smallStepsIllustration } from "../../../assets";
 import AssetBox from "../../../components/AssetBox";
 import CardBackground from "../../../components/CardBackground";
@@ -26,14 +27,17 @@ export default function SmallStepsCard() {
         and build the future you want.
       </p>
 
-      {/* PENDING: destination of "Explore Insight" */}
-      <button type="button" className="absolute left-[22.8px] top-[72.4px] block h-[17px] w-[67.5px]">
+      {/* "Explore Insight" opens the AI Insights page. */}
+      <Link
+        to="/ai-insights"
+        className="absolute left-[22.8px] top-[72.4px] block h-[17px] w-[67.5px] outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1"
+      >
         <img src={smallStepsButtonBg} alt="" className="absolute inset-0 size-full max-w-none" />
         <span className="absolute left-[7px] top-[8px] -translate-y-1/2 whitespace-nowrap text-[5px] font-normal leading-[normal] text-white">
           Explore Insight
         </span>
         <AssetBox src={smallStepsArrowRight} left={52} top={5} width={7.477} height={6.692} />
-      </button>
+      </Link>
     </section>
   );
 }

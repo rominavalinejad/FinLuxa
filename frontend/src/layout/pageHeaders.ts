@@ -69,6 +69,16 @@ export function getHeaderContent(pathname: string, ctx: HeaderContext): HeaderCo
       showCompare: false,
     };
   }
+  if (pathname === "/budget") {
+    // Opened from Home's "View all": it follows the month chosen on Home, so the selector stays here too.
+    return {
+      title: "Budget",
+      subtitle: "See how much of each monthly limit you have used.",
+      showHeart: false,
+      showDateSelector: true,
+      showCompare: false,
+    };
+  }
   return {
     title: `${ctx.greeting} ${ctx.userName}`,
     subtitle: `Here’s your financial overview for ${monthName(ctx.period)} ${ctx.period.year}.`,

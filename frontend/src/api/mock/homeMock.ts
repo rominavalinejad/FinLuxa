@@ -1,5 +1,5 @@
 import { lastSixMonths } from "../../lib/date";
-import type { HomeData, Period } from "../../types/home";
+import type { BudgetItem, HomeData, Period } from "../../types/home";
 
 // Demo numbers taken from the Figma Home frame / Notion examples.
 const INCOME = 50_000_000;
@@ -32,6 +32,22 @@ const MONTHLY_MOCK: [number, number][] = [
   [INCOME, EXPENSE],
 ];
 
+/** Every budget of the month, highest % used first (ordering rule still pending confirmation). */
+function buildBudgets(): BudgetItem[] {
+  return SPENDING.map((item) => ({
+    categoryId: item.categoryId,
+    name: item.name,
+    budget: BUDGETS[item.categoryId],
+    spent: item.amount,
+    percentUsed: Math.round((item.amount / BUDGETS[item.categoryId]) * 1000) / 10,
+  })).sort((a, b) => b.percentUsed - a.percentUsed);
+}
+
+/** All budgets for the Budget page (the mock does not vary by month). */
+export function getMockBudgets(_period: Period): BudgetItem[] {
+  return buildBudgets();
+}
+
 export function getMockHomeData(period: Period): HomeData {
   const months = lastSixMonths();
   return {
@@ -58,14 +74,6 @@ export function getMockHomeData(period: Period): HomeData {
       netFlow: MONTHLY_MOCK[i][0] - MONTHLY_MOCK[i][1],
     })),
     cashFlow: { income: INCOME, expense: EXPENSE, netFlow: NET_FLOW },
-    budgetOverview: SPENDING.map((item) => ({
-      categoryId: item.categoryId,
-      name: item.name,
-      budget: BUDGETS[item.categoryId],
-      spent: item.amount,
-      percentUsed: Math.round((item.amount / BUDGETS[item.categoryId]) * 1000) / 10,
-    }))
-      .sort((a, b) => b.percentUsed - a.percentUsed) // ordering rule still pending confirmation
-      .slice(0, 4),
+    budgetOverview: buildBudgets().slice(0, 4),
   };
 }

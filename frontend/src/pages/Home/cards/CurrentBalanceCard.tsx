@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
 import {
   balanceCardBg,
@@ -12,10 +13,12 @@ import { usePeriod } from "../../../context/PeriodContext";
 import { formatPeriod } from "../../../lib/date";
 import { formatAmount } from "../../../lib/format";
 import type { BalanceSummary } from "../../../types/home";
+import BalanceDetailsModal from "./BalanceDetailsModal";
 
 /** Figma "Current Balance Card" (58:181): 428.18 x 277.59. All offsets are relative to the card. */
 export default function CurrentBalanceCard({ data }: { data: BalanceSummary }) {
   const { period } = usePeriod();
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const positive = data.netFlow >= 0;
   // The negative state is not designed in Figma yet: it flips the arrow and uses the expense red.
   const changeColor = positive ? "text-brand" : "text-expense";
@@ -34,11 +37,13 @@ export default function CurrentBalanceCard({ data }: { data: BalanceSummary }) {
       <h2 className="absolute left-[84.77px] top-[29.23px] whitespace-nowrap text-[15px] font-semibold leading-[normal]">
         Current Balance
       </h2>
-      {/* Destination / popup not specified yet: visual only */}
+      {/* Opens the balance breakdown. The extra ::after area makes the tiny arrow easy to hit. */}
       <button
         type="button"
         aria-label="Balance details"
-        className="absolute left-[392.85px] top-[30.3px] block h-[11.709px] w-[5.879px]"
+        aria-haspopup="dialog"
+        onClick={() => setDetailsOpen(true)}
+        className="absolute left-[392.85px] top-[30.3px] block h-[11.709px] w-[5.879px] cursor-pointer outline-none after:absolute after:-inset-[10px] after:rounded-full after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand"
       >
         <span className="absolute inset-[-12.35%_-34.85%_-12.35%_-24.59%]">
           <img src={balanceChevronRight} alt="" className="block size-full max-w-none" />
@@ -101,6 +106,8 @@ export default function CurrentBalanceCard({ data }: { data: BalanceSummary }) {
       <p className="absolute left-[156px] top-[232px] whitespace-nowrap text-[10px] font-semibold leading-[normal]">
         {formatAmount(data.startingBalance)}
       </p>
+
+      {detailsOpen && <BalanceDetailsModal data={data} onClose={() => setDetailsOpen(false)} />}
     </section>
   );
 }
