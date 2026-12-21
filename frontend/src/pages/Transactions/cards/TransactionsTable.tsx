@@ -4,6 +4,7 @@ import { PAGE_SIZE } from "../../../lib/transactionFilters";
 import type { Transaction } from "../../../types/transactions";
 import { getCategoryStyle } from "../../Home/cards/categoryStyle";
 import { ChevronRightIcon } from "../icons";
+import RowMenu from "./RowMenu";
 
 // Column widths measured from the Figma frame (card is 705 wide, text starts 29px in), written as fr
 // proportions: with the Add panel open (676px of columns) 1fr = 1px, i.e. exactly the Figma layout,
@@ -21,7 +22,14 @@ interface TransactionsTableProps {
   page: number;
   pageCount: number;
   currencySymbol: string;
+  /** Row currently open in the Edit panel (gets a soft highlight). */
+  activeId: string | null;
   onPageChange: (page: number) => void;
+  onEdit: (item: Transaction) => void;
+  onDuplicate: (item: Transaction) => void;
+  onDelete: (item: Transaction) => void;
+  onShowCategory: (item: Transaction) => void;
+  onViewNote: (item: Transaction) => void;
 }
 
 /** Up to 4 page buttons around the current page (Figma shows "1 2 3 4 >"). */
@@ -31,20 +39,6 @@ function visiblePages(page: number, pageCount: number): number[] {
   return Array.from({ length: size }, (_, index) => start + index);
 }
 
-function RowActions({ hasNote }: { hasNote: boolean }) {
-  // Visual only: the three dots (edit / delete) will be designed when their logic is explained.
-  return (
-    <div className="flex items-center gap-[8px]">
-      <span aria-hidden="true" className="flex flex-col gap-[2.5px]">
-        <i className="block size-[3px] rounded-full bg-ink" />
-        <i className="block size-[3px] rounded-full bg-ink" />
-        <i className="block size-[3px] rounded-full bg-ink" />
-      </span>
-      {hasNote && <SquarePenIcon aria-label="Has a note" className="size-[14px] text-muted" />}
-    </div>
-  );
-}
-
 /** Figma transactions table card (705 wide). Header 53px, rows 57px, footer 59px. */
 export default function TransactionsTable({
   rows,
@@ -52,13 +46,19 @@ export default function TransactionsTable({
   page,
   pageCount,
   currencySymbol,
+  activeId,
   onPageChange,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  onShowCategory,
+  onViewNote,
 }: TransactionsTableProps) {
   const firstShown = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const lastShown = (page - 1) * PAGE_SIZE + rows.length;
 
   return (
-    <section className="rounded-[20.746px] bg-white shadow-[2.9px_1.91px_6.78px_0_rgba(0,0,0,0.15)]">
+    <section className="flex flex-1 flex-col rounded-[20.746px] bg-white shadow-[2.9px_1.91px_6.78px_0_rgba(0,0,0,0.15)]">
       <div className={`${GRID} h-[53px] border-b-2 border-[#e6e8ec] text-[10px] font-semibold leading-[normal]`}>
         <span>Title</span>
         <span>Category</span>
@@ -78,7 +78,12 @@ export default function TransactionsTable({
           const at = new Date(item.occurredAt);
           const isIncome = item.type === "income";
           return (
-            <div key={item.id} className={`${GRID} h-[57px] border-b border-[#eef0f3] text-[10px] font-normal leading-[normal]`}>
+            <div
+              key={item.id}
+              className={`${GRID} h-[57px] border-b border-[#eef0f3] text-[10px] font-normal leading-[normal] ${
+                item.id === activeId ? "bg-netflow/5" : ""
+              }`}
+            >
               <span className="truncate pr-[8px]">{item.title}</span>
 
               <span className="flex items-center gap-[6px] pr-[8px]">
@@ -112,13 +117,32 @@ export default function TransactionsTable({
                 {timeFormat.format(at)}
               </span>
 
-              <RowActions hasNote={Boolean(item.note)} />
+              <div className="flex items-center gap-[4px]">
+                <RowMenu
+                  item={item}
+                  onEdit={onEdit}
+                  onDuplicate={onDuplicate}
+                  onDelete={onDelete}
+                  onShowCategory={onShowCategory}
+                />
+                {item.note && (
+                  <button
+                    type="button"
+                    aria-label={`Read the note of ${item.title}`}
+                    title={item.note}
+                    onClick={() => onViewNote(item)}
+                    className="flex size-[24px] items-center justify-center rounded-full text-muted outline-none transition-colors hover:bg-ink/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <SquarePenIcon className="size-[14px]" />
+                  </button>
+                )}
+              </div>
             </div>
           );
         })
       )}
 
-      <div className="flex h-[59px] items-center justify-between pl-[29px] pr-[33px]">
+      <div className="mt-auto flex h-[59px] items-center justify-between pl-[29px] pr-[33px]">
         <p className="whitespace-nowrap text-[8px] font-normal leading-[normal] text-muted">
           {total === 0 ? "No transactions" : `Showing ${firstShown}–${lastShown} of ${total}`}
         </p>

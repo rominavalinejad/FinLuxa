@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchSettings } from "../api/settings";
-import { createTransaction, fetchTransactions } from "../api/transactions";
-import type { NewTransaction, TransactionsData } from "../types/transactions";
+import {
+  createTransaction,
+  deleteTransaction,
+  fetchTransactions,
+  restoreTransaction as restoreTransactionApi,
+  updateTransaction as updateTransactionApi,
+} from "../api/transactions";
+import type { NewTransaction, Transaction, TransactionsData } from "../types/transactions";
 
 interface State {
   data: TransactionsData | null;
@@ -30,13 +36,44 @@ export function useTransactions() {
     };
   }, []);
 
-  /** Throws on failure so the Add panel can show the message and keep the form. */
-  const addTransaction = useCallback(async (input: NewTransaction) => {
-    const created = await createTransaction(input);
+  const patchList = useCallback((change: (list: Transaction[]) => Transaction[]) => {
     setState((prev) =>
-      prev.data ? { ...prev, data: { ...prev.data, transactions: [created, ...prev.data.transactions] } } : prev,
+      prev.data ? { ...prev, data: { ...prev.data, transactions: change(prev.data.transactions) } } : prev,
     );
   }, []);
 
-  return { ...state, currency, addTransaction };
+  /** Every action below throws on failure so the caller can show the message. */
+  const addTransaction = useCallback(
+    async (input: NewTransaction) => {
+      const created = await createTransaction(input);
+      patchList((list) => [created, ...list]);
+    },
+    [patchList],
+  );
+
+  const updateTransaction = useCallback(
+    async (id: string, input: NewTransaction) => {
+      const updated = await updateTransactionApi(id, input);
+      patchList((list) => list.map((item) => (item.id === id ? updated : item)));
+    },
+    [patchList],
+  );
+
+  const removeTransaction = useCallback(
+    async (id: string) => {
+      await deleteTransaction(id);
+      patchList((list) => list.filter((item) => item.id !== id));
+    },
+    [patchList],
+  );
+
+  const restoreTransaction = useCallback(
+    async (item: Transaction) => {
+      const restored = await restoreTransactionApi(item);
+      patchList((list) => (list.some((existing) => existing.id === restored.id) ? list : [restored, ...list]));
+    },
+    [patchList],
+  );
+
+  return { ...state, currency, addTransaction, updateTransaction, removeTransaction, restoreTransaction };
 }

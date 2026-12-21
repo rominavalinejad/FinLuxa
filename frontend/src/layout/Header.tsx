@@ -5,9 +5,8 @@ import { usePeriod } from "../context/PeriodContext";
 import { useNotifications } from "../hooks/useNotifications";
 import { useProfileSummary } from "../hooks/useProfileSummary";
 import { greetingPeriod } from "../lib/date";
+import CompareMenu from "./CompareMenu";
 import DateMenu from "./DateMenu";
-import { ChevronDownIcon, TrendingUpIcon } from "./headerIcons";
-import { triggerClass, TRIGGER_ICON } from "./headerStyles";
 import NotificationMenu from "./NotificationMenu";
 import { getHeaderContent } from "./pageHeaders";
 import ProfileMenu from "./ProfileMenu";
@@ -18,7 +17,7 @@ const PLACEHOLDER_NAME = "Romina";
 /** Width of the Sidebar: the blur covers everything to its right, never the Sidebar itself. */
 const SIDEBAR_WIDTH = 272;
 
-type MenuKey = "date" | "notifications" | "profile";
+type MenuKey = "date" | "compare" | "notifications" | "profile";
 
 /**
  * Header: title block (left) + Date / Compare / Notification / Profile controls (right).
@@ -60,19 +59,8 @@ export default function Header() {
       <div className="flex items-start gap-[10px]">
         {content.showDateSelector && <DateMenu period={period} onSelect={setPeriod} {...controlFor("date")} />}
 
-        {/* Compare (Transactions): same pill look as the Date control.
-            DEMO ONLY: its options and logic come later (Notion), so it has no popup. It does not touch PeriodContext. */}
-        {content.showCompare && (
-          <button type="button" aria-label="Compare to last month (demo)" className={triggerClass(false)}>
-            <span className={`ml-[6px] size-[32px] ${TRIGGER_ICON}`}>
-              <TrendingUpIcon className="size-[16px]" />
-            </span>
-            <span className="ml-[10px] whitespace-nowrap text-[13px] font-semibold leading-[normal]">
-              Compare to Last Month
-            </span>
-            <ChevronDownIcon className="ml-[10px] mr-[16px] size-[14px] text-muted" />
-          </button>
-        )}
+        {/* Compare (Transactions): picks what the summary cards are compared against (see CompareContext). */}
+        {content.showCompare && <CompareMenu {...controlFor("compare")} />}
 
         <NotificationMenu
           items={notifications.items}
