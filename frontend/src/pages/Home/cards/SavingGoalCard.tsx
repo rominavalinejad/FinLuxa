@@ -16,46 +16,7 @@ import { SparklesIcon } from "../../../layout/headerIcons";
 import { PANEL } from "../../../layout/headerStyles";
 import { formatAmount } from "../../../lib/format";
 import { CloseIcon, PlusCircleIcon } from "../../Transactions/icons";
-
-/**
- * The Saving Goal logic and its data contract are still under review (schema + definition of "Saved"),
- * so the goal lives in this card (and in localStorage) and does not read from HomeData yet.
- */
-interface GoalState {
-  saved: number;
-  target: number;
-}
-
-const DEMO: GoalState = { saved: 12_000_000, target: 20_000_000 };
-const STORAGE_KEY = "finluxa.savingGoal";
-
-function loadGoal(): GoalState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<GoalState>;
-      if (
-        typeof parsed.saved === "number" &&
-        typeof parsed.target === "number" &&
-        parsed.saved >= 0 &&
-        parsed.target > 0
-      ) {
-        return { saved: parsed.saved, target: parsed.target };
-      }
-    }
-  } catch {
-    // Storage unavailable or corrupt: fall back to the demo goal.
-  }
-  return DEMO;
-}
-
-function saveGoal(goal: GoalState) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(goal));
-  } catch {
-    // Not critical: the goal just will not survive a reload.
-  }
-}
+import { type GoalState, loadGoal, saveGoal } from "../../../lib/savingGoal";
 
 interface StatusMessage {
   lead: string;

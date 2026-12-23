@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { useAiInsights } from "../../hooks/useAiInsights";
 import { currencySymbol } from "../../lib/money";
+import Toast, { type ToastMessage } from "../Transactions/cards/Toast";
 import AnomalyStreamCard from "./cards/AnomalyStreamCard";
 import HealthHeroCard from "./cards/HealthHeroCard";
 import SimulatorCard from "./cards/SimulatorCard";
@@ -14,6 +16,23 @@ import StrategiesSection from "./cards/StrategiesSection";
  */
 export default function AiInsightsPage() {
   const { data, currency, loading, error, refreshing, refresh } = useAiInsights();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Messages disappear on their own; the ones with a button stay a little longer.
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.onAction ? 6000 : 3500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  async function handleRefresh() {
+    const ok = await refresh();
+    setToast(
+      ok
+        ? { message: "Insights refreshed" }
+        : { message: "Could not refresh. Showing your previous analysis.", tone: "error" },
+    );
+  }
 
   if (error) return <p role="alert">{error}</p>;
   if (loading && !data) return <p>Loading…</p>;
@@ -30,14 +49,31 @@ export default function AiInsightsPage() {
         generatedAt={data.generatedAt}
         symbol={symbol}
         refreshing={refreshing}
-        onRefresh={refresh}
+        onRefresh={handleRefresh}
       />
-      <StrategiesSection strategies={data.strategies} symbol={symbol} />
+      <StrategiesSection strategies={data.strategies} symbol={symbol} onToast={setToast} />
       <SpendingMixCard mix={data.mix} symbol={symbol} />
       <div className="grid grid-cols-[1.4fr_1fr] items-stretch gap-[20px]">
         <SimulatorCard base={data.simulator} symbol={symbol} />
         <AnomalyStreamCard anomalies={data.anomalies} checksActive={data.checksActive} symbol={symbol} />
       </div>
+
+      {toast && (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          actionLabel={toast.actionLabel}
+          onAction={
+            toast.onAction
+              ? () => {
+                  const run = toast.onAction;
+                  setToast(null);
+                  run?.();
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

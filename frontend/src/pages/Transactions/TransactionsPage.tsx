@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { balanceWalletIcon, cashFlowIcon } from "../../assets";
 import Modal from "../../components/Modal";
 import { useCompare } from "../../context/CompareContext";
@@ -7,8 +8,8 @@ import { useTransactions } from "../../hooks/useTransactions";
 import { compareLabel, compareTotals } from "../../lib/compare";
 import { toLocalIsoDate } from "../../lib/dateInput";
 import { currencySymbol } from "../../lib/money";
+import { filtersFromSearch } from "../../lib/transactionLinks";
 import {
-  DEFAULT_FILTERS,
   PAGE_SIZE,
   type TransactionFilters,
   applyFilters,
@@ -45,7 +46,9 @@ export default function TransactionsPage() {
     useTransactions();
   const { period } = usePeriod();
   const { mode } = useCompare();
-  const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS);
+  // Links from AI Insights can open this page with filters already applied (?search=…&type=…&category=…).
+  const { search: urlSearch } = useLocation();
+  const [filters, setFilters] = useState<TransactionFilters>(() => filtersFromSearch(urlSearch));
   const [page, setPage] = useState(1);
   // Open by default, like the Figma frame.
   const [panelOpen, setPanelOpen] = useState(true);
@@ -230,7 +233,7 @@ export default function TransactionsPage() {
         </Modal>
       )}
 
-      {toast && <Toast message={toast.message} tone={toast.tone} onUndo={toast.undo} />}
+      {toast && <Toast message={toast.message} tone={toast.tone} onAction={toast.undo} />}
     </div>
   );
 }

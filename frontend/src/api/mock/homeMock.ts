@@ -43,6 +43,11 @@ function buildBudgets(): BudgetItem[] {
   })).sort((a, b) => b.percentUsed - a.percentUsed);
 }
 
+/** Sets the monthly limit of one category (the mock keeps it in memory until the page is reloaded). */
+export function setMockBudget(categoryId: string, limit: number): void {
+  BUDGETS[categoryId] = limit;
+}
+
 /** All budgets for the Budget page (the mock does not vary by month). */
 export function getMockBudgets(_period: Period): BudgetItem[] {
   return buildBudgets();

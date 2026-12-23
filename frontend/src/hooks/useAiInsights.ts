@@ -10,6 +10,8 @@ interface State {
 }
 
 const DEFAULT_CURRENCY = "IRR";
+/** The analysis is instant in mock mode; this keeps the "Refreshing…" state visible long enough to be noticed. */
+const MIN_REFRESH_MS = 900;
 
 export function useAiInsights() {
   const [state, setState] = useState<State>({ data: null, loading: true, error: null });
@@ -31,14 +33,21 @@ export function useAiInsights() {
     };
   }, []);
 
-  /** "Refresh Insights": runs the analysis again. Keeps the old data on screen if it fails. */
-  const refresh = useCallback(async () => {
+  /**
+   * "Refresh Insights": runs the analysis again. Keeps the old data on screen if it fails.
+   * Resolves to true when the new analysis is on screen, false when it failed.
+   */
+  const refresh = useCallback(async (): Promise<boolean> => {
     setRefreshing(true);
     try {
-      const data = await fetchAiInsights();
+      const [data] = await Promise.all([
+        fetchAiInsights(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, MIN_REFRESH_MS)),
+      ]);
       setState({ data, loading: false, error: null });
+      return true;
     } catch {
-      // keep the previous insights
+      return false;
     } finally {
       setRefreshing(false);
     }

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatMoney } from "../../../lib/money";
+import { transactionsLink } from "../../../lib/transactionLinks";
 import type { Anomaly } from "../../../types/aiInsights";
 import { AlertCircleIcon, ArrowRightIcon, BotIcon, CheckIcon } from "../icons";
 
@@ -38,19 +39,20 @@ function describe(anomaly: Anomaly, symbol: string) {
   }
 }
 
+/** The links open Transactions already filtered: by the transaction's title, or by the category. */
 function footerLink(anomaly: Anomaly) {
   const className =
     "inline-flex items-center gap-[4px] text-[9px] font-semibold leading-[normal] text-link outline-none focus-visible:ring-2 focus-visible:ring-brand";
   if (anomaly.kind === "unusual") {
     return (
-      <Link to="/transactions" className={className}>
+      <Link to={transactionsLink({ search: anomaly.transactionTitle, type: "expense" })} className={className}>
         View transaction <ArrowRightIcon className="size-[9px]" />
       </Link>
     );
   }
   if (anomaly.kind === "spike") {
     return (
-      <Link to="/transactions" className={className}>
+      <Link to={transactionsLink({ type: "expense", categoryId: anomaly.categoryId })} className={className}>
         Review {anomaly.categoryName} transactions <ArrowRightIcon className="size-[9px]" />
       </Link>
     );

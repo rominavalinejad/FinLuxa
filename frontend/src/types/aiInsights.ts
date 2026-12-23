@@ -15,6 +15,8 @@ export type Strategy =
   | {
       kind: "foodOutliers";
       id: string;
+      /** Id of the expense category (same ids as the budgets / transactions). */
+      categoryId: string;
       categoryName: string;
       amount: number;
       changePercent: number;
@@ -58,12 +60,21 @@ export type Anomaly =
       kind: "unusual";
       id: string;
       occurredAt: string;
+      categoryId: string;
       categoryName: string;
       transactionTitle: string;
       amount: number;
       typicalAmount: number;
     }
-  | { kind: "spike"; id: string; occurredAt: string; categoryName: string; changePercent: number; averageAmount: number }
+  | {
+      kind: "spike";
+      id: string;
+      occurredAt: string;
+      categoryId: string;
+      categoryName: string;
+      changePercent: number;
+      averageAmount: number;
+    }
   | { kind: "improvement"; id: string; occurredAt: string; categoryName: string; changePercent: number };
 
 export interface AiInsightsData {
