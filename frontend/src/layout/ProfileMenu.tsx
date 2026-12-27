@@ -21,7 +21,8 @@ interface MenuItem {
 
 const ICON = "size-[16px]";
 const ITEMS: MenuItem[] = [
-  { key: "profile", label: "Profile", icon: <UserIcon className={ICON} /> },
+  // Profile opens Settings, where the profile (name, email, photo) is edited.
+  { key: "profile", label: "Profile", icon: <UserIcon className={ICON} />, to: "/settings" },
   { key: "settings", label: "Settings", icon: <MaskIcon src={navSettingsIcon} width={16} height={16} />, to: "/settings" },
   { key: "help", label: "Help Center", icon: <HeadsetIcon className={ICON} />, to: "/help" },
   { key: "signout", label: "Sign Out", icon: <LogOutIcon className={ICON} />, danger: true },
@@ -36,10 +37,11 @@ interface PanelProps {
   name: string;
   email: string;
   initial: string;
+  avatarUrl: string | null;
   close: () => void;
 }
 
-function ProfilePanel({ name, email, initial, close }: PanelProps) {
+function ProfilePanel({ name, email, initial, avatarUrl, close }: PanelProps) {
   const navigate = useNavigate();
   const [active, setActive] = useState<MenuKey | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -90,12 +92,16 @@ function ProfilePanel({ name, email, initial, close }: PanelProps) {
   return (
     <div className="w-[300px] p-[8px]">
       <div className="flex items-center gap-[12px] rounded-[16px] bg-[linear-gradient(120deg,rgba(150,114,249,0.14),rgba(27,183,123,0.10))] p-[12px]">
-        <span
-          aria-hidden="true"
-          className={`flex size-[44px] shrink-0 items-center justify-center rounded-full text-[17px] font-semibold leading-none text-white ${AVATAR_GRADIENT}`}
-        >
-          {initial}
-        </span>
+        {avatarUrl ? (
+          <img src={avatarUrl} alt="" className="size-[44px] shrink-0 rounded-full object-cover" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`flex size-[44px] shrink-0 items-center justify-center rounded-full text-[17px] font-semibold leading-none text-white ${AVATAR_GRADIENT}`}
+          >
+            {initial}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold leading-[normal]">{name}</p>
           {email && <p className="mt-[2px] truncate text-[10px] font-normal leading-[normal] text-muted">{email}</p>}
@@ -115,15 +121,17 @@ interface ProfileMenuProps {
   /** Full name (popup) — the pill shows the first name only. */
   name: string;
   email: string;
+  /** Photo from Settings; without one the first letter of the name is shown. */
+  avatarUrl: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 /**
  * Header "Profile Menu": avatar pill + popup (Profile, Settings, Help Center, Sign Out).
- * Arrow keys move between the items. Settings and Help Center open their page; Profile and Sign Out are demos.
+ * Arrow keys move between the items. Profile and Settings open Settings, Help Center opens Help; Sign Out is a demo.
  */
-export default function ProfileMenu({ name, email, open, onOpenChange }: ProfileMenuProps) {
+export default function ProfileMenu({ name, email, avatarUrl, open, onOpenChange }: ProfileMenuProps) {
   const initial = name.trim().charAt(0).toUpperCase();
   const firstName = name.trim().split(/\s+/)[0] ?? name;
 
@@ -137,12 +145,16 @@ export default function ProfileMenu({ name, email, open, onOpenChange }: Profile
       panelClassName={PANEL}
       trigger={
         <>
-          <span
-            aria-hidden="true"
-            className={`ml-[5px] flex size-[34px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold leading-none text-white ${AVATAR_GRADIENT}`}
-          >
-            {initial}
-          </span>
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="ml-[5px] size-[34px] shrink-0 rounded-full object-cover" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={`ml-[5px] flex size-[34px] shrink-0 items-center justify-center rounded-full text-[13px] font-semibold leading-none text-white ${AVATAR_GRADIENT}`}
+            >
+              {initial}
+            </span>
+          )}
           <span className="ml-[10px] max-w-[84px] truncate text-[13px] font-semibold leading-[normal]">{firstName}</span>
           <ChevronDownIcon
             className={`ml-[10px] mr-[14px] size-[14px] shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none ${
@@ -152,7 +164,7 @@ export default function ProfileMenu({ name, email, open, onOpenChange }: Profile
         </>
       }
     >
-      {(close) => <ProfilePanel name={name} email={email} initial={initial} close={close} />}
+      {(close) => <ProfilePanel name={name} email={email} initial={initial} avatarUrl={avatarUrl} close={close} />}
     </HeaderPopover>
   );
 }

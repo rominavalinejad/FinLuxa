@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchSettings, saveNotifications, savePreferences, saveProfile } from "../api/settings";
+import {
+  fetchSettings,
+  resetPreferences as resetPreferencesApi,
+  saveNotifications,
+  savePreferences,
+  saveProfile,
+} from "../api/settings";
 import type {
   NotificationSettings,
   PreferencesSettings,
@@ -43,32 +49,48 @@ export function useSettings() {
     [patch],
   );
 
-  /** Preferences apply as soon as they change (there is no Save button in Figma). */
+  /** Preferences apply as soon as they change (there is no Save button in Figma). Resolves to true when saved. */
   const updatePreferences = useCallback(
-    async (update: Partial<PreferencesSettings>) => {
+    async (update: Partial<PreferencesSettings>): Promise<boolean> => {
       setActionError(null);
       try {
         const saved = await savePreferences(update);
         patch((data) => ({ ...data, preferences: { ...data.preferences, ...saved } }));
+        return true;
       } catch (err) {
         setActionError(messageOf(err));
+        return false;
       }
     },
     [patch],
   );
 
+  const resetPreferences = useCallback(async (): Promise<boolean> => {
+    setActionError(null);
+    try {
+      const saved = await resetPreferencesApi();
+      patch((data) => ({ ...data, preferences: { ...data.preferences, ...saved } }));
+      return true;
+    } catch (err) {
+      setActionError(messageOf(err));
+      return false;
+    }
+  }, [patch]);
+
   const updateNotifications = useCallback(
-    async (update: Partial<NotificationSettings>) => {
+    async (update: Partial<NotificationSettings>): Promise<boolean> => {
       setActionError(null);
       try {
         const saved = await saveNotifications(update);
         patch((data) => ({ ...data, notifications: { ...data.notifications, ...saved } }));
+        return true;
       } catch (err) {
         setActionError(messageOf(err));
+        return false;
       }
     },
     [patch],
   );
 
-  return { ...state, actionError, updateProfile, updatePreferences, updateNotifications };
+  return { ...state, actionError, updateProfile, updatePreferences, resetPreferences, updateNotifications };
 }

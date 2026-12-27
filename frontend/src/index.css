@@ -67,3 +67,55 @@ body {
 .area-ai { width: 254.33px; height: 154.2px; }
 .area-monthly { width: 490.62px; height: 188.52px; }
 .area-smallsteps { width: 490.62px; height: 188.52px; }
+
+/* ------------------------------------------------------------------
+   Dark theme (Settings > Preferences > Appearance). NOT in Figma: a first pass built on the colour tokens.
+   Everything below is only active when <html data-theme="dark">, so deleting this block removes the theme.
+   The Home cards keep their light look (their backgrounds are exported images).
+   ------------------------------------------------------------------ */
+html[data-theme="dark"] {
+  --color-page: #0b1524;
+  --color-ink: #e8edf5;
+  --color-muted: #a3afc2;
+  --color-link: #9aa1ff;
+}
+
+/* Card / popup surfaces */
+html[data-theme="dark"] .bg-white { background-color: #15253d; }
+html[data-theme="dark"] .bg-white\/85 { background-color: rgb(21 37 61 / 0.85); }
+html[data-theme="dark"] .bg-white\/75 { background-color: rgb(21 37 61 / 0.75); }
+html[data-theme="dark"] .border-white { border-color: rgb(255 255 255 / 0.12); }
+html[data-theme="dark"] .ring-white { --tw-ring-color: #15253d; }
+
+/* Hard-coded light colours used in the pages */
+html[data-theme="dark"] [class*="border-[#e9ecf1]"],
+html[data-theme="dark"] [class*="border-[#eef0f3]"],
+html[data-theme="dark"] [class*="border-[#e6e8ec]"] { border-color: rgb(255 255 255 / 0.10); }
+html[data-theme="dark"] [class*="bg-[#eaf7f3]"] { background-color: rgb(27 183 123 / 0.14); }
+html[data-theme="dark"] [class*="linear-gradient(115deg"] {
+  background: linear-gradient(115deg, #15253d 0%, #16303a 50%, #14403f 100%);
+}
+
+/* Form fields do not inherit the text colour by themselves */
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select { color: var(--color-ink); }
+html[data-theme="dark"] select option { color: #0f1e35; }
+
+/* Chart tooltips */
+html[data-theme="dark"] .recharts-default-tooltip {
+  background-color: #15253d !important;
+  border-color: rgb(255 255 255 / 0.12) !important;
+}
+
+/* Home cards stay light: restore the light tokens inside them */
+html[data-theme="dark"] :is(.area-balance, .area-cashflow, .area-budget, .area-spending, .area-saving, .area-ai, .area-monthly, .area-smallsteps) {
+  --color-page: #f5f7fa;
+  --color-ink: #0f1e35;
+  --color-muted: #939393;
+  --color-link: #2f37cd;
+  color: #0f1e35;
+}
+html[data-theme="dark"] :is(.area-balance, .area-cashflow, .area-budget, .area-spending, .area-saving, .area-ai, .area-monthly, .area-smallsteps) .bg-white {
+  background-color: #ffffff;
+}

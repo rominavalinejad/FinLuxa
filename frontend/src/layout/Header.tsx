@@ -34,7 +34,9 @@ export default function Header() {
   const profile = useProfileSummary(PLACEHOLDER_NAME);
 
   const greeting = greetingPeriod() === "morning" ? "Good Morning" : "Good Evening";
-  const content = getHeaderContent(pathname, { greeting, userName: PLACEHOLDER_NAME, period });
+  // The greeting uses the first name from Settings > Profile (the placeholder is only the first-load fallback).
+  const firstName = profile.fullName.trim().split(/\s+/)[0] || PLACEHOLDER_NAME;
+  const content = getHeaderContent(pathname, { greeting, userName: firstName, period });
 
   // A popup never survives a page change.
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function Header() {
           {...controlFor("notifications")}
         />
 
-        <ProfileMenu name={profile.fullName} email={profile.email} {...controlFor("profile")} />
+        <ProfileMenu name={profile.fullName} email={profile.email} avatarUrl={profile.avatarUrl} {...controlFor("profile")} />
       </div>
 
       {openMenu && (

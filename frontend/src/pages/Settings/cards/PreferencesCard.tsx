@@ -4,6 +4,8 @@ import { GlobeIcon, LanguagesIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon, 
 import MaskIcon from "../../../components/MaskIcon";
 import { CURRENCIES } from "../../../lib/currencies";
 import { LANGUAGES } from "../../../lib/languages";
+import { currencySymbol, formatMoney } from "../../../lib/money";
+import { resolveTheme } from "../../../lib/theme";
 import type { PreferencesSettings, ThemeMode } from "../../../types/settings";
 import { ChoicePill, SelectPill } from "../controls";
 import SettingsCard from "./SettingsCard";
@@ -21,6 +23,8 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; icon: ComponentType<Icon
   { value: "dark", label: "Dark", icon: MoonIcon },
   { value: "system", label: "System", icon: MonitorIcon },
 ];
+
+const HINT = "mt-[6px] whitespace-nowrap text-[9px] font-normal leading-[normal] text-muted";
 
 interface ColumnProps {
   icon: ReactNode;
@@ -58,11 +62,16 @@ interface PreferencesCardProps {
 }
 
 /**
- * Figma "Preferences" card: Currency / Language / Appearance in three columns.
- * Currency only changes how amounts are labelled (no effect on chart logic, per Notion).
- * NOTE: for now the choices are only stored; applying them app-wide (formatAmount, i18n, dark theme) is not built yet.
+ * Figma "Preferences" card: Currency / Language / Appearance in three columns. Changes are saved at once.
+ * - Currency changes the symbol shown after amounts on Transactions, Analytics, AI Insights and Budget
+ *   (Home follows its Figma design, which shows plain numbers). No conversion happens.
+ * - Language sets the page language only; the interface text is still English.
+ * - Appearance switches the theme right away ("System" follows the device).
  */
 export default function PreferencesCard({ preferences, onChange }: PreferencesCardProps) {
+  const symbol = currencySymbol(preferences.currency);
+  const resolved = resolveTheme(preferences.appearance);
+
   return (
     <SettingsCard title="Preferences" icon={<MaskIcon src={navSettingsIcon} width={18} height={18} />}>
       <div className="grid h-[156px] grid-cols-[324px_356px_1fr]">
@@ -79,6 +88,7 @@ export default function PreferencesCard({ preferences, onChange }: PreferencesCa
             options={CURRENCY_OPTIONS}
             onChange={(currency) => onChange({ currency })}
           />
+          <p className={HINT}>Example: {formatMoney(1_234_567, symbol)}</p>
         </PreferenceColumn>
 
         <PreferenceColumn
@@ -95,6 +105,7 @@ export default function PreferencesCard({ preferences, onChange }: PreferencesCa
             options={LANGUAGE_OPTIONS}
             onChange={(language) => onChange({ language })}
           />
+          <p className={HINT}>Interface translation is coming soon.</p>
         </PreferenceColumn>
 
         <PreferenceColumn
@@ -116,6 +127,9 @@ export default function PreferencesCard({ preferences, onChange }: PreferencesCa
               />
             ))}
           </div>
+          <p className={HINT}>
+            {preferences.appearance === "system" ? `Following your device: ${resolved}` : `Using the ${resolved} theme`}
+          </p>
         </PreferenceColumn>
       </div>
     </SettingsCard>

@@ -1,7 +1,9 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { CalendarIcon, MailIcon, PencilIcon, SquarePenIcon, UserIcon } from "../../../components/icons";
 import { formatPeriod } from "../../../lib/date";
+import { fileToAvatar } from "../../../lib/imageResize";
 import type { ProfileInfo, ProfileUpdate } from "../../../types/settings";
+import { CheckIcon } from "../../AiInsights/icons";
 import SettingsCard from "./SettingsCard";
 
 interface Draft {
@@ -58,6 +60,8 @@ interface ProfileCardProps {
 /**
  * Figma "Profile Information" card. Notion logic: "Edit Profile" makes Full Name and Email editable and
  * shows the pencil on the avatar (upload / change photo); clicking the button again saves. Member Since is read-only.
+ * Added: the button reads "Save Changes" while editing, a Cancel button, "Remove photo", and the photo is
+ * cropped to a small square so it can be stored and shown in the Header as well.
  */
 export default function ProfileCard({ profile, onSave }: ProfileCardProps) {
   const [editing, setEditing] = useState(false);
@@ -73,19 +77,33 @@ export default function ProfileCard({ profile, onSave }: ProfileCardProps) {
   const avatarUrl = editing ? draft.avatarUrl : profile.avatarUrl;
   const initial = profile.fullName.trim().charAt(0).toUpperCase();
 
-  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+  async function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    // Local preview only. The real upload must send the file bytes (users.profile_picture) once the endpoint exists.
-    setDraft((prev) => ({ ...prev, avatarUrl: URL.createObjectURL(file) }));
+    try {
+      const avatar = await fileToAvatar(file);
+      setDraft((prev) => ({ ...prev, avatarUrl: avatar }));
+      setErrors((prev) => ({ ...prev, form: undefined }));
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, form: err instanceof Error ? err.message : "Could not use that photo." }));
+    }
+  }
+
+  function startEditing() {
+    setDraft({ fullName: profile.fullName, email: profile.email, avatarUrl: profile.avatarUrl });
+    setErrors({});
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setErrors({});
   }
 
   async function handleToggle() {
     if (!editing) {
-      setDraft({ fullName: profile.fullName, email: profile.email, avatarUrl: profile.avatarUrl });
-      setErrors({});
-      setEditing(true);
+      startEditing();
       return;
     }
     const found = validate(draft);
@@ -105,20 +123,32 @@ export default function ProfileCard({ profile, onSave }: ProfileCardProps) {
     }
   }
 
-  const editButton = (
-    <button
-      type="button"
-      onClick={handleToggle}
-      disabled={saving}
-      className="flex h-[32px] items-center gap-[6px] rounded-[6px] bg-muted/20 px-[12px] text-[10px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60"
-    >
-      <SquarePenIcon className="size-[14px]" />
-      Edit Profile
-    </button>
+  const actions = (
+    <div className="flex items-center gap-[8px]">
+      {editing && (
+        <button
+          type="button"
+          onClick={cancelEditing}
+          disabled={saving}
+          className="flex h-[32px] items-center rounded-[6px] px-[12px] text-[10px] font-medium leading-[normal] text-muted outline-none transition-colors hover:bg-muted/15 hover:text-ink focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60"
+        >
+          Cancel
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={handleToggle}
+        disabled={saving}
+        className="flex h-[32px] items-center gap-[6px] rounded-[6px] bg-muted/20 px-[12px] text-[10px] font-medium leading-[normal] outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60"
+      >
+        {editing ? <CheckIcon className="size-[14px]" /> : <SquarePenIcon className="size-[14px]" />}
+        {editing ? (saving ? "Saving…" : "Save Changes") : "Edit Profile"}
+      </button>
+    </div>
   );
 
   return (
-    <SettingsCard title="Profile Information" icon={<UserIcon className="size-[18px]" />} action={editButton}>
+    <SettingsCard title="Profile Information" icon={<UserIcon className="size-[18px]" />} action={actions}>
       <div className="grid h-[206px] grid-cols-2">
         {/* Left: avatar + name + email (always the saved values) */}
         <div className="flex items-center gap-[36px] pl-[68px]">
@@ -147,10 +177,19 @@ export default function ProfileCard({ profile, onSave }: ProfileCardProps) {
                 <input
                   ref={fileInput}
                   type="file"
-                  accept="image/png,image/jpeg"
+                  accept="image/png,image/jpeg,image/webp"
                   className="hidden"
                   onChange={handlePhoto}
                 />
+                {draft.avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, avatarUrl: null }))}
+                    className="absolute left-1/2 top-full mt-[8px] -translate-x-1/2 whitespace-nowrap rounded-full px-[8px] py-[2px] text-[10px] font-semibold leading-[normal] text-expense outline-none transition-colors hover:bg-expense/10 focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    Remove photo
+                  </button>
+                )}
               </>
             )}
           </div>
